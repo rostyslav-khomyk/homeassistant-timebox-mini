@@ -112,7 +112,27 @@ Without that call, ESPHome 2026.9 can compile Arduino `BluetoothSerial.h`
 without exposing the ESP-IDF `bt` component headers, causing
 `esp_gap_bt_api.h: No such file or directory`.
 
-## Verified Deployment
+## ESPHome updates
+
+Keep the component under `/config/esphome/components/timebox_proxy/` alongside
+the device YAML's local `external_components` configuration. Device Builder
+copies it into the build directory each time it generates the firmware.
+
+ESPHome 2026.12.1 uses Arduino-ESP32 4.0.0. The Arduino 4 branch starts
+BluetoothSerial as an initiator and connects using BTAddress and the configured
+RFCOMM channel. Arduino 4 requires authentication, so check the connection
+sensor and send a display command after flashing. Arduino 3 retains the
+previous connection options.
+
+Use `BTAddress::fromEspBdAddr` for the ESP-IDF address. The raw constructor
+expects the octets in reverse order and can compile successfully while
+connecting to the wrong address.
+
+On 2026-12-17, the ESPHome 2026.12.1 OTA update passed the reconnect test.
+Home Assistant reported the Bluetooth link online, and two read-only volume
+queries (command `0x09`) returned valid checksums and the pre-update value.
+
+## Previous deployment
 
 This source set was deployed to Home Assistant at:
 

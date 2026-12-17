@@ -1,5 +1,6 @@
 #include "timebox_proxy.h"
 
+#include <esp_arduino_version.h>
 #include <cerrno>
 #include <cstring>
 
@@ -23,9 +24,13 @@ void TimeboxProxy::set_address(uint64_t address) {
 void TimeboxProxy::setup() {
   this->tcp_packet_.reserve(512);
 
-  // Master mode is required to initiate RFCOMM. disableBLE=true keeps the
-  // original ESP32 in Classic-only mode and preserves memory for Wi-Fi/API.
-  if (!this->bluetooth_.begin("ble2hass-timebox", true, true)) {
+  // Arduino 4 selects initiator mode here. SDK config keeps BLE disabled.
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+  const auto started = this->bluetooth_.begin("ble2hass-timebox", true);
+#else
+  const auto started = this->bluetooth_.begin("ble2hass-timebox", true, true);
+#endif
+  if (!started) {
     ESP_LOGE(TAG, "Could not initialize Bluetooth Classic SPP");
     this->mark_failed();
     return;
@@ -83,7 +88,7 @@ void TimeboxProxy::loop() {
   const uint32_t now = millis();
   if (now - this->last_connection_check_ >= CONNECTION_CHECK_INTERVAL_MS) {
     this->last_connection_check_ = now;
-    const bool is_connected = this->bluetooth_.connected(0);
+    const bool is_connected = this->bluetooth_.connected();
     this->connected_.store(is_connected);
     this->publish_connection_state_();
   }
@@ -282,8 +287,14 @@ void TimeboxProxy::connect_task_(void *parameter) {
 
 void TimeboxProxy::perform_connect_() {
   ESP_LOGI(TAG, "Connecting to Timebox Mini over Bluetooth Classic channel %u", this->rfcomm_channel_);
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+  // address_ is in ESP-IDF order. BTAddress stores the octets in reverse.
+  const auto peer = BTAddress::fromEspBdAddr(this->address_, BTAddress::Type::Public);
+  const bool connected = static_cast<bool>(this->bluetooth_.connect(peer, this->rfcomm_channel_));
+#else
   const bool connected = this->bluetooth_.connect(
       this->address_, this->rfcomm_channel_, ESP_SPP_SEC_NONE, ESP_SPP_ROLE_MASTER);
+#endif
   this->connected_.store(connected);
   this->connecting_.store(false);
   ESP_LOGI(TAG, "Timebox Mini Bluetooth connection %s", connected ? "established" : "failed");

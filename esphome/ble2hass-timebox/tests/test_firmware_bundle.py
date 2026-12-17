@@ -28,6 +28,10 @@ class FirmwareBundleTest(unittest.TestCase):
         header = (ROOT / "components/timebox_proxy/timebox_proxy.h").read_text()
         source = (ROOT / "components/timebox_proxy/timebox_proxy.cpp").read_text()
         self.assertIn("#include <BluetoothSerial.h>", header)
+        self.assertIn('bluetooth_.begin("ble2hass-timebox", true)', source)
+        self.assertIn("BTAddress::fromEspBdAddr(this->address_, BTAddress::Type::Public)", source)
+        self.assertIn("bluetooth_.connect(peer, this->rfcomm_channel_)", source)
+        self.assertIn("bluetooth_.connected()", source)
         self.assertIn("ESP_SPP_ROLE_MASTER", source)
         self.assertIn('bluetooth_.begin("ble2hass-timebox", true, true)', source)
 
