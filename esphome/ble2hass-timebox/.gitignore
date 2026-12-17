@@ -1,0 +1,11 @@
+.esphome/
+secrets.yaml
+*.bin
+*.elf
+*.map
+*.factory.bin
+*.ota.bin
+._*
+*.appledouble
+.DS_Store
+__pycache__/

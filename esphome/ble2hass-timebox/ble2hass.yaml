@@ -1,0 +1,71 @@
+substitutions:
+  name: ble2hass
+  friendly_name: Timebox Bluetooth Proxy
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.7.4
+  name_add_mac_suffix: false
+  project:
+    name: local.timebox-bluetooth-proxy
+    version: "1.0"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [timebox_proxy]
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 15min
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+
+timebox_proxy:
+  mac_address: !secret timebox_mac
+  rfcomm_channel: 4
+  tcp_port: 7777
+  auto_reconnect: true
+  connected:
+    name: Timebox connection
+
+binary_sensor:
+  - platform: status
+    name: ESPHome connection
+    entity_category: diagnostic
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: Uptime
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: diagnostic
+  - platform: safe_mode
+    name: Restart in safe mode
+    entity_category: diagnostic
+
